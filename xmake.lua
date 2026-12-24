@@ -1,0 +1,32 @@
+add_rules("mode.debug", "mode.release")
+
+package("preloader")
+    set_homepage("https://github.com/LiteLDev/preloader-android")
+    set_description("Preloader Android")
+    add_urls("https://github.com/LiteLDev/preloader-android.git")
+    add_versions("main", "main")
+    add_deps("cmake")
+    on_install("android", function (package)
+        import("package.tools.cmake").install(package)
+    end)
+package_end()
+
+add_requires("preloader")
+add_requires("nlohmann_json v3.11.3")
+add_requires("fmt")
+
+target("Vigia")
+    set_kind("shared")
+    set_languages("c++20")
+    set_strip("all")
+    add_files("vigia.cpp")
+    add_packages("preloader", "nlohmann_json", "fmt")
+    add_cxflags("-fPIC", "-O2", "-fexceptions")
+    add_cxxflags("-fno-rtti")
+    add_shflags("-Wl,--hash-style=gnu", "-Wl,-z,max-page-size=16384")
+    add_links("android", "log")
+
+    after_build(function (target)
+        os.vrunv("python3", {"package_levipack.py", target:targetfile(), "icon.png",
+                             path.join(target:targetdir(), "Vigia.levipack")})
+    end)
