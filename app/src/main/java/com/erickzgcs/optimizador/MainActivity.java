@@ -25,7 +25,8 @@ public class MainActivity extends Activity {
     private EditText juego, ancho, alto, entrada;
     private SharedPreferences prefs;
     private int termico = -1;
-    private final StringBuilder registro = new StringBuilder();
+    private static final StringBuilder registro = new StringBuilder();
+    private static int pestana = 0;
 
     private final Shizuku.OnRequestPermissionResultListener permiso = (c, r) -> actualizarEstado();
     private final Shizuku.OnBinderReceivedListener conectado = this::actualizarEstado;
@@ -42,42 +43,105 @@ public class MainActivity extends Activity {
         raiz.setBackgroundColor(0xFF10141C);
         raiz.setFitsSystemWindows(true);
 
-        ScrollView sv = new ScrollView(this);
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(14), dp(10), dp(14), dp(20));
-        sv.addView(c);
-        raiz.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout cabeza = new LinearLayout(this);
+        cabeza.setOrientation(LinearLayout.VERTICAL);
+        cabeza.setPadding(dp(14), dp(8), dp(14), 0);
+        cabeza.addView(texto("⚡ OPTIMIZADOR", 24, 0xFF39E58C));
+        estado = texto("", 13, Color.WHITE);
+        cabeza.addView(estado);
+        raiz.addView(cabeza);
 
-        c.addView(texto("OPTIMIZADOR", 26, 0xFF39E58C));
-        estado = texto("", 14, Color.WHITE);
-        c.addView(estado);
-        c.addView(boton("Conectar Shizuku", v -> pedirPermiso()));
-        medidor = texto("", 14, 0xFFB8C4D8);
-        c.addView(medidor);
+        LinearLayout barra = new LinearLayout(this);
+        barra.setPadding(dp(8), 0, dp(8), 0);
+        raiz.addView(barra);
+        FrameLayout hojas = new FrameLayout(this);
+        raiz.addView(hojas, new LinearLayout.LayoutParams(-1, 0, 1));
+        String[] nombres = {"Inicio", "Pantalla", "Gaming", "Limpieza"};
+        LinearLayout[] pag = new LinearLayout[4];
+        View[] vistas = new View[4];
+        Button[] tabs = new Button[4];
+        for (int i = 0; i < 4; i++) {
+            ScrollView sv = new ScrollView(this);
+            pag[i] = new LinearLayout(this);
+            pag[i].setOrientation(LinearLayout.VERTICAL);
+            pag[i].setPadding(dp(12), dp(4), dp(12), dp(20));
+            sv.addView(pag[i]);
+            vistas[i] = sv;
+            hojas.addView(sv);
+            final int n = i;
+            tabs[i] = boton(nombres[i], v -> mostrar(n, vistas, tabs));
+            tabs[i].setTextSize(12);
+            tabs[i].setPadding(0, 0, 0, 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(3), dp(4), dp(3), dp(4));
+            barra.addView(tabs[i], lp);
+        }
+        mostrar(pestana, vistas, tabs);
 
-        c.addView(seccion("Modo gaming"));
-        juego = campo("Paquete del juego (opcional)", InputType.TYPE_CLASS_TEXT);
-        juego.setText(prefs.getString("juego", "com.mojang.minecraftpe"));
-        c.addView(juego);
-        c.addView(boton("Activar modo gaming", v -> gaming()));
-        c.addView(boton("Volver a modo normal", v -> normal()));
-        c.addView(texto("El modo gaming gasta más batería y calienta más. La protección térmica del teléfono sigue activa.", 12, 0xFF8894A8));
+        // Inicio
+        LinearLayout t = tarjeta(pag[0], "Estado del teléfono");
+        medidor = texto("", 15, 0xFFB8C4D8);
+        t.addView(medidor);
+        t.addView(boton("Conectar Shizuku", v -> pedirPermiso()));
+        t = tarjeta(pag[0], "Extras");
+        fila(t, boton("Modo oscuro", v -> correr("cmd uimode night yes")), boton("Modo claro", v -> correr("cmd uimode night no")));
+        t.addView(boton("Info de batería", v -> ver("dumpsys battery")));
+        t.addView(boton("Probar internet (ping)", v -> ver("ping -c 4 8.8.8.8")));
 
-        c.addView(seccion("Limpieza"));
-        c.addView(boton("Borrar caché de las apps", v -> correr("pm trim-caches 999G")));
-        c.addView(boton("Cerrar apps en segundo plano", v -> correr("am kill-all")));
-        c.addView(boton("Ver almacenamiento", v -> { abrirPanel(true); correr("df -h /data"); }));
+        // Pantalla
+        t = tarjeta(pag[1], "Tamaño de la interfaz (DPI)");
+        TextView valor = texto("", 16, Color.WHITE);
+        SeekBar barraDpi = new SeekBar(this);
+        barraDpi.setMax(400);
+        int actual = Math.max(250, Math.min(650, getResources().getConfiguration().densityDpi));
+        barraDpi.setProgress(actual - 250);
+        valor.setText("DPI: " + actual + "  (menos = todo más chico)");
+        barraDpi.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b2, int p, boolean u) { valor.setText("DPI: " + (250 + p) + "  (menos = todo más chico)"); }
+            public void onStartTrackingTouch(SeekBar b2) {}
+            public void onStopTrackingTouch(SeekBar b2) {}
+        });
+        t.addView(valor);
+        t.addView(barraDpi);
+        fila(t, boton("−10", v -> barraDpi.setProgress(barraDpi.getProgress() - 10)), boton("+10", v -> barraDpi.setProgress(barraDpi.getProgress() + 10)));
+        t.addView(boton("Aplicar DPI", v -> cambiarDpi(250 + barraDpi.getProgress())));
+        t.addView(boton("DPI de fábrica", v -> { correr("wm density reset"); refrescar(); }));
 
-        c.addView(seccion("Resolución"));
-        c.addView(boton("75 %", v -> escalar(75)));
-        c.addView(boton("85 %", v -> escalar(85)));
+        t = tarjeta(pag[1], "Resolución");
+        fila(t, boton("75 %", v -> escalar(75)), boton("85 %", v -> escalar(85)));
         ancho = campo("Ancho (ej. 1080)", InputType.TYPE_CLASS_NUMBER);
         alto = campo("Alto (ej. 2400)", InputType.TYPE_CLASS_NUMBER);
-        c.addView(ancho);
-        c.addView(alto);
-        c.addView(boton("Aplicar resolución estirada", v -> personalizada()));
-        c.addView(boton("Restaurar resolución original", v -> correr("wm size reset; wm density reset")));
+        t.addView(ancho);
+        t.addView(alto);
+        t.addView(boton("Aplicar resolución personalizada", v -> personalizada()));
+        t.addView(boton("Restaurar TODO lo de pantalla", v -> { correr("wm size reset; wm density reset"); refrescar(); }));
+
+        t = tarjeta(pag[1], "Tasa de refresco");
+        fila(t, boton("60 Hz", v -> hz(60)), boton("90 Hz", v -> hz(90)), boton("120 Hz", v -> hz(120)));
+        t.addView(boton("Automática", v -> correr("settings delete system min_refresh_rate; settings delete system peak_refresh_rate")));
+
+        t = tarjeta(pag[1], "Velocidad de animaciones");
+        fila(t, boton("Sin", v -> animar("0")), boton("Rápidas", v -> animar("0.5")), boton("Normales", v -> animar("1")));
+
+        // Gaming
+        t = tarjeta(pag[2], "Modo gaming");
+        juego = campo("Paquete del juego", InputType.TYPE_CLASS_TEXT);
+        juego.setText(prefs.getString("juego", "com.mojang.minecraftpe"));
+        t.addView(juego);
+        t.addView(boton("🚀 Activar modo gaming", v -> gaming()));
+        t.addView(boton("Volver a modo normal", v -> normal()));
+        t.addView(boton("Abrir el juego", v -> abrirJuego()));
+        t.addView(boton("Precompilar juego (tarda un poco)", v -> {
+            if (!paquete().isEmpty()) correr("cmd package compile -m speed -f " + paquete());
+        }));
+        t.addView(texto("Gasta más batería y calienta más. La protección térmica sigue activa.", 12, 0xFF8894A8));
+
+        // Limpieza
+        t = tarjeta(pag[3], "Limpieza");
+        t.addView(boton("Borrar caché de las apps", v -> correr("pm trim-caches 999G")));
+        t.addView(boton("Cerrar apps en segundo plano", v -> correr("am kill-all")));
+        t.addView(boton("Ver almacenamiento", v -> ver("df -h /data")));
+        t.addView(boton("Ver apps que usan más RAM", v -> ver("dumpsys meminfo | sed -n '/by process/,+12p'")));
 
         crearPanel(raiz);
         setContentView(raiz);
@@ -141,6 +205,7 @@ public class MainActivity extends Activity {
         }), new LinearLayout.LayoutParams(dp(90), -2));
         panel.addView(fila);
         raiz.addView(panel);
+        consola.setText(registro);
         abrirPanel(false);
     }
 
@@ -281,12 +346,28 @@ public class MainActivity extends Activity {
         return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(n.group(1))};
     }
 
+    // comando para volver a como estaba antes del cambio
+    private String anterior() {
+        String a = sh("wm size").salida, d = sh("wm density").salida;
+        Matcher m = Pattern.compile("Override size: (\\d+x\\d+)").matcher(a);
+        Matcher n = Pattern.compile("Override density: (\\d+)").matcher(d);
+        return (m.find() ? "wm size " + m.group(1) : "wm size reset") + "; "
+                + (n.find() ? "wm density " + n.group(1) : "wm density reset");
+    }
+
     private void escalar(int pct) {
         if (!exigir()) return;
         hilo.execute(() -> {
             int[] o = original();
-            if (o != null) aplicar(o[0] * pct / 100, o[1] * pct / 100, o[2] * pct / 100);
+            if (o == null) return;
+            int w = o[0] * pct / 100;
+            aplicar("wm size " + w + "x" + o[1] * pct / 100 + " && wm density " + o[2] * pct / 100, w + " px de ancho (" + pct + " %)");
         });
+    }
+
+    private void cambiarDpi(int dpi) {
+        if (!exigir()) return;
+        hilo.execute(() -> aplicar("wm density " + dpi, "DPI " + dpi));
     }
 
     private void personalizada() {
@@ -304,29 +385,49 @@ public class MainActivity extends Activity {
                 ui.post(() -> aviso("Usa de " + o[0] / 2 + "-" + o[0] + " x " + o[1] / 2 + "-" + o[1]));
                 return;
             }
-            aplicar(w, h, (int) (o[2] * Math.min((float) w / o[0], (float) h / o[1])));
+            // el DPI sigue al ancho, para que todo se vea del mismo tamaño
+            aplicar("wm size " + w + "x" + h + " && wm density " + o[2] * w / o[0], w + " x " + h);
         });
     }
 
     // Si no confirmas en 15 s se restaura sola, aunque la app se cierre.
-    private void aplicar(int w, int h, int dpi) {
+    private void aplicar(String cambio, String titulo) {
         String marca = "/data/local/tmp/optimizador_ok";
         String token = String.valueOf(System.currentTimeMillis());
-        Resultado red = sh("echo " + token + " > " + marca + ".pend; (sleep 15; "
-                + "[ \"$(cat " + marca + ".pend)\" = " + token + " ] && { wm size reset; wm density reset; }) >/dev/null 2>&1 &");
+        String volver = anterior();
+        Resultado red = sh("echo " + token + " > " + marca + "; (sleep 15; "
+                + "[ \"$(cat " + marca + ")\" = " + token + " ] && { " + volver + "; }) >/dev/null 2>&1 &");
         if (red.codigo != 0) return;
-        if (sh("wm size " + w + "x" + h + " && wm density " + dpi).codigo != 0) return;
+        if (sh(cambio).codigo != 0) { sh(volver); return; }
         ui.post(() -> {
             if (isFinishing()) return;
+            final boolean[] listo = {false};
             AlertDialog d = new AlertDialog.Builder(this)
-                    .setTitle(w + " x " + h)
-                    .setMessage("¿Se ve bien? Si no confirmas en 15 segundos vuelve a la original.")
+                    .setTitle(titulo)
+                    .setMessage("¿Se ve bien? Si no confirmas en 15 segundos vuelve a como estaba.")
                     .setCancelable(false)
-                    .setPositiveButton("Conservar", (x, i) -> correr("echo ok > " + marca + ".pend"))
-                    .setNegativeButton("Deshacer", (x, i) -> correr("echo ok > " + marca + ".pend; wm size reset; wm density reset"))
+                    .setPositiveButton("Conservar", (x, i) -> { listo[0] = true; correr("echo ok > " + marca); })
+                    .setNegativeButton("Deshacer", (x, i) -> { listo[0] = true; correr("echo ok > " + marca + "; " + volver); })
+                    .setOnDismissListener(x -> refrescar())
                     .show();
-            ui.postDelayed(() -> { if (d.isShowing() && !isDestroyed()) d.dismiss(); }, 14000);
+            ui.postDelayed(() -> { if (!listo[0] && d.isShowing() && !isDestroyed()) d.dismiss(); }, 16000);
         });
+    }
+
+    // redibuja la app con el tamaño nuevo
+    private void refrescar() { ui.postDelayed(() -> { if (!isDestroyed()) recreate(); }, 900); }
+
+    // ---------- extras ----------
+    private void hz(int n) { correr("settings put system min_refresh_rate " + n + ".0; settings put system peak_refresh_rate " + n + ".0"); }
+
+    private void animar(String v) {
+        correr("for k in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $k " + v + "; done");
+    }
+
+    private void ver(String cmd) { abrirPanel(true); correr(cmd); }
+
+    private void abrirJuego() {
+        if (!paquete().isEmpty()) correr("monkey -p " + paquete() + " -c android.intent.category.LAUNCHER 1");
     }
 
     // ---------- medidor ----------
@@ -344,6 +445,36 @@ public class MainActivity extends Activity {
     }
 
     // ---------- vista ----------
+    private void mostrar(int n, View[] vistas, Button[] tabs) {
+        pestana = n;
+        for (int i = 0; i < vistas.length; i++) {
+            vistas[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
+            tabs[i].setTextColor(i == n ? 0xFF10141C : Color.WHITE);
+            ((GradientDrawable) tabs[i].getBackground()).setColor(i == n ? 0xFF39E58C : 0xFF232B3B);
+        }
+    }
+    private LinearLayout tarjeta(LinearLayout padre, String titulo) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setPadding(dp(14), dp(10), dp(14), dp(12));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xFF171D29); g.setCornerRadius(dp(16));
+        t.setBackground(g);
+        t.addView(texto(titulo, 16, 0xFF39E58C));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0, dp(6), 0, dp(6));
+        padre.addView(t, p);
+        return t;
+    }
+    private void fila(LinearLayout padre, Button... botones) {
+        LinearLayout f = new LinearLayout(this);
+        for (Button b : botones) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+            p.setMargins(dp(3), dp(4), dp(3), dp(4));
+            f.addView(b, p);
+        }
+        padre.addView(f);
+    }
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
     private void aviso(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
     private TextView texto(String s, int sp, int color) {
