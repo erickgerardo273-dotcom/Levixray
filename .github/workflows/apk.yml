@@ -1,0 +1,28 @@
+name: Compilar Optimizador
+on:
+  push:
+    branches: [optimizador]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      # misma firma entre versiones, para poder actualizar sin desinstalar
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: firma-optimizador }
+      - run: gradle :app:assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Optimizador.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: optimizador
+          name: Optimizador APK
+          make_latest: false
+          target_commitish: optimizador
+          files: Optimizador.apk
