@@ -1,0 +1,24 @@
+name: Compilar Mis Iconos
+on:
+  push:
+    branches: [iconos]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle :app:assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk MisIconos.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iconos
+          name: Mis Iconos APK
+          make_latest: false
+          target_commitish: iconos
+          files: MisIconos.apk
