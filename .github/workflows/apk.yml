@@ -16,7 +16,11 @@ jobs:
         with: { gradle-version: '8.9' }
       # misma firma entre versiones, para poder actualizar sin desinstalar
       - uses: actions/cache@v4
-        with: { path: ~/.android/debug.keystore, key: firma-optimizador }
+        with: { path: firma, key: firma-optimizador-2 }
+      - name: Crear la firma si no existe
+        run: |
+          mkdir -p firma
+          [ -f firma/debug.keystore ] || keytool -genkeypair -keystore firma/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Optimizador" 
       - run: gradle :app:assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk Optimizador.apk
       - uses: softprops/action-gh-release@v2
