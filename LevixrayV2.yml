@@ -1,0 +1,53 @@
+name: Build LevixrayV2
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+      - name: Sacar el codigo y agregar cofres y shulkers
+        run: |
+          mkdir proj
+          git show dffc81241bc99932f24c4edfebb1705ed61e985b:.github/workflows/main.yml | sed -n "/<<'PACK_EOF'/,/^ *PACK_EOF$/p" | sed '1d;$d;s/^ *//' | base64 -d | tar xz -C proj
+          cd proj
+          python3 - <<'EOF'
+          import pathlib
+          def sub(f, a, b):
+              p = pathlib.Path(f); s = p.read_text()
+              assert a in s, a
+              p.write_text(s.replace(a, b))
+          x = 'xray.cpp'
+          sub(x, 'Debris, OreCount };', 'Debris, Chest, EnderChest, Shulker, Barrel, OreCount };')
+          sub(x, '{"debris", "Escombros antiguos", 0xFFB8795E},', '{"debris", "Escombros antiguos", 0xFFB8795E},\n    {"chest", "Cofres", 0xFFFF9F1C}, {"enderchest", "Cofres de Ender", 0xFF00FFB3},\n    {"shulker", "Shulkers", 0xFFE83BFF}, {"barrel", "Barriles", 0xFFC9A26B},')
+          sub(x, 'if (name.find("_ore") == std::string::npos) return -1;', 'if (name.find("shulker_box") != std::string::npos) return Shulker;\n    if (name.find("ender_chest") != std::string::npos) return EnderChest;\n    if (name.ends_with("chest")) return Chest;\n    if (name.ends_with(":barrel")) return Barrel;\n    if (name.find("_ore") == std::string::npos) return -1;')
+          sub(x, '.onToggle([](std::string_view, bool enabled) { setEnabled(enabled); })', '.onToggle([](std::string_view, bool enabled) { if (!enabled) setEnabled(false); })')
+          sub(x, 'o el interruptor del módulo.', '.')
+          sub(x, '"Qué minerales ver y de qué color"', '"Minerales, cofres y shulkers"')
+          for f in ('xray.cpp', 'xmake.lua', 'package_levipack.py'):
+              p = pathlib.Path(f); p.write_text(p.read_text().replace('XrayLevi', 'LevixrayV2'))
+          EOF
+      - name: Compilar
+        working-directory: proj
+        run: |
+          xmake f -y -p android -a arm64-v8a -m release --ndk="${{ steps.ndk.outputs.ndk-path }}"
+          xmake -y
+      - name: Publicar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: levixray
+          name: LevixrayV2
+          make_latest: true
+          files: proj/build/**/LevixrayV2.levipack
