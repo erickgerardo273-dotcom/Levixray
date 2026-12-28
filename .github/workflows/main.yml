@@ -1,4 +1,4 @@
-name: Build XrayLevi
+name: Build Levixray
 on:
   push:
   workflow_dispatch:
@@ -250,6 +250,7 @@ jobs:
           PACK_EOF
           cd proj
           base64 -d pack.b64 | tar xz
+          sed -i 's/Levixray/Levixray/g' xray.cpp xmake.lua package_levipack.py
           ls -la
       - name: Compilar (arm64-v8a)
         working-directory: proj
@@ -259,16 +260,16 @@ jobs:
       - name: Copiar el .levipack
         run: |
           mkdir -p out
-          cp "$(find proj/build -name XrayLevi.levipack | head -n 1)" out/XrayLevi.levipack
+          cp "$(find proj/build -name Levixray.levipack | head -n 1)" out/Levixray.levipack
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
-          name: XrayLevi
-          path: out/XrayLevi.levipack
+          name: Levixray
+          path: out/Levixray.levipack
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: XrayLevi (ultima version)
+          name: Levixray
           make_latest: true
-          files: out/XrayLevi.levipack
+          files: out/Levixray.levipack
