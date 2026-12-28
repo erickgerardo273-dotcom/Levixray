@@ -250,7 +250,7 @@ jobs:
           PACK_EOF
           cd proj
           base64 -d pack.b64 | tar xz
-          sed -i 's/Levixray/Levixray/g' xray.cpp xmake.lua package_levipack.py
+          sed -i 's/XrayLevi/Levixray/g' xray.cpp xmake.lua package_levipack.py
           ls -la
       - name: Compilar (arm64-v8a)
         working-directory: proj
