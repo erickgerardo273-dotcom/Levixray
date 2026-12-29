@@ -281,8 +281,8 @@ jobs:
           begin = s.index("constexpr const char* kSvgOff =")
           end = s.index("\nConfigNodeV2 baseNode", begin)
           icons = f'''constexpr const char* kSvgOff = R"svg(<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"><image x="0" y="0" width="96" height="96" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{button_png}"/></svg>)svg";
-constexpr const char* kSvgOn = R"svg(<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"><image x="0" y="0" width="96" height="96" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{button_png}"/><rect x="2" y="2" width="92" height="92" rx="12" fill="none" stroke="#35E77B" stroke-width="3"/></svg>)svg";
-'''
+          constexpr const char* kSvgOn = R"svg(<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"><image x="0" y="0" width="96" height="96" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,{button_png}"/><rect x="2" y="2" width="92" height="92" rx="12" fill="none" stroke="#35E77B" stroke-width="3"/></svg>)svg";
+          '''
           s = s[:begin] + icons + s[end:]
           s = s.replace("Levixray v0.2 -", "Levixray v0.3.1 -", 1)
           s = s.replace("Levixray 0.2 cargado", "Levixray 0.3.1 cargado")
