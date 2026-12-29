@@ -260,10 +260,8 @@ jobs:
           from pathlib import Path
           p = Path("xray.cpp")
           s = p.read_text()
-          old = """    bool enable(pl::mod::ModContext& context) {
-                  const bool ok = installHooks();"""
+          old = "    bool enable(pl::mod::ModContext& context) {\n        const bool ok = installHooks();"
           new = """    bool enable(pl::mod::ModContext& context) {
-                  // Siempre iniciar apagado, incluso si el estado del menú anterior quedó desincronizado.
                   C.enabled.store(false);
                   {
                       std::lock_guard<std::mutex> lock(gMutex);
