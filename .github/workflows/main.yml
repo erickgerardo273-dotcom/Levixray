@@ -252,6 +252,38 @@ jobs:
           base64 -d pack.b64 | tar xz
           sed -i 's/XrayLevi/Levixray/g' xray.cpp xmake.lua package_levipack.py
           ls -la
+
+      - name: Corregir estado inicial y versión
+        working-directory: proj
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("xray.cpp")
+          s = p.read_text()
+          old = """    bool enable(pl::mod::ModContext& context) {
+                  const bool ok = installHooks();"""
+          new = """    bool enable(pl::mod::ModContext& context) {
+                  // Siempre iniciar apagado, incluso si el estado del menú anterior quedó desincronizado.
+                  C.enabled.store(false);
+                  {
+                      std::lock_guard<std::mutex> lock(gMutex);
+                      gMarkers.clear();
+                  }
+                  gScanning = false;
+                  gLastBlockSource = 0;
+                  gLoggedFirst = false;
+                  gPending.clear();
+                  const bool ok = installHooks();"""
+          if old not in s:
+              raise SystemExit("No se encontró el bloque enable esperado; se cancela para no publicar un parche incorrecto.")
+          p.write_text(s.replace(old, new, 1))
+          for name in ("xmake.lua", "package_levipack.py"):
+              q = Path(name)
+              t = q.read_text()
+              t = t.replace('"--version", "0.2.0"', '"--version", "0.3.0"')
+              t = t.replace('default="0.2.0"', 'default="0.3.0"')
+              q.write_text(t)
+          PY
       - name: Compilar (arm64-v8a)
         working-directory: proj
         run: |
