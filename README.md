@@ -1,44 +1,63 @@
 # Levixray
 
-Mod nativo de X-Ray para Minecraft Bedrock en Android (ARM64), desarrollado por erickzgcs.
+Mod nativo de X-Ray de minerales para Minecraft Bedrock en Android ARM64. Desarrollado por **erickzgcs**.
 
-## Estado del proyecto
+## Características
 
-- Paquete: `Levixray.levipack`
-- Versión de trabajo: 0.3.0
-- Compilación: GitHub Actions
-- Plataforma objetivo: Android ARM64
-- El X-Ray debe iniciar desactivado al cargar el módulo. El usuario lo activa desde el control flotante.
+- Botón flotante con el diamante personalizado del proyecto.
+- Icono del paquete con el pico de diamante.
+- X-Ray desactivado de forma predeterminada al iniciar el módulo.
+- Escaneo gradual de minerales en chunks que Minecraft ya tiene cargados.
+- Menú para ajustar radio, altura, rendimiento, minerales y colores.
+- Caché de bloques para evitar repetir lecturas innecesarias.
 
-## Funciones
+El mod no genera ni solicita chunks y no envía paquetes al servidor. Úsalo en mundos propios; usar X-Ray en servidores puede infringir sus reglas y provocar sanciones.
 
-- Visualización de minerales en chunks ya cargados.
-- Control flotante para activar o desactivar el X-Ray.
-- Menú y configuración del escaneo.
-- Caché de bloques para reducir lecturas repetidas.
+## Compatibilidad
 
-La compatibilidad depende de la versión de Minecraft Bedrock y de las firmas internas que exponga esa compilación. No se debe asumir compatibilidad con una versión nueva hasta probarla dentro del juego.
+- **Plataforma:** Android ARM64 (arm64-v8a).
+- **Cargador:** LeviLauncher / Preloader Android compatible con módulos nativos.
+- **Firmas y offsets de referencia del código:** Minecraft Bedrock **1.26.71** (referencias de BedrockTools).
+- Las firmas y offsets internos cambian entre versiones de Bedrock. Que el proyecto compile no garantiza que cargue o funcione en otra versión.
+- No se debe anunciar compatibilidad con versiones posteriores hasta validar las firmas y probar el mod dentro del juego.
 
-## Compilar
+Si el módulo muestra un mensaje de firmas faltantes, no fuerces la carga: espera una actualización de firmas compatible con tu versión exacta de Bedrock.
 
-1. Abre la pestaña **Actions** del repositorio.
-2. Ejecuta **Build Levixray** con **Run workflow**, o realiza un push a `main`.
-3. Espera a que termine el trabajo `build`.
-4. Descarga `Levixray.levipack` desde los artefactos de la ejecución o desde **Releases**.
+## Instalación
 
-El workflow instala Android NDK r28c y Xmake, compila para `arm64-v8a`, empaqueta el resultado y lo adjunta al lanzamiento.
+1. Abre [Releases](https://github.com/erickgerardo273-dotcom/Levixray/releases).
+2. Descarga **Levixray.levipack** del lanzamiento más reciente.
+3. Importa el archivo con LeviLauncher o el cargador compatible de paquetes `.levipack`.
+4. Activa el módulo Levixray desde el cargador y entra a un mundo.
+5. El X-Ray debe iniciar apagado. Toca el botón flotante del diamante para activarlo o desactivarlo.
+6. Abre el menú de configuración para elegir minerales, colores y alcance.
 
-## Instalación y diagnóstico
+Si el botón no aparece o el módulo no carga, consulta el registro del cargador y confirma primero la versión exacta de Minecraft Bedrock y la arquitectura ARM64.
 
-1. Descarga el archivo `.levipack` desde Releases.
-2. Impórtalo con el cargador compatible con paquetes Levi.
-3. Inicia Minecraft Bedrock y revisa el registro del cargador si el módulo no aparece.
-4. Si el juego se actualizó y el mod no carga, comprueba primero la compatibilidad de las firmas nativas antes de cambiar el radio de escaneo.
+## Compilar con GitHub Actions
 
-## Recursos visuales
+No necesitas instalar Android NDK ni Xmake en tu computadora.
 
-Los recursos del botón flotante y del icono del paquete se mantienen separados: el botón se muestra dentro del juego y el icono identifica el paquete en el cargador.
+1. Entra a la pestaña **Actions** de este repositorio.
+2. Selecciona **Build Levixray**.
+3. Pulsa **Run workflow** y confirma la rama `main`.
+4. Espera a que el trabajo **build** termine en verde.
+5. Abre la ejecución y descarga el artefacto **Levixray**; también se adjunta al Release configurado por el workflow.
 
-## Reportar problemas
+El workflow instala Android NDK r28c y Xmake, prepara el código fuente empaquetado en el propio workflow, compila para `arm64-v8a`, genera el archivo `.levipack` y publica el artefacto.
 
-Al abrir un issue incluye la versión exacta de Minecraft Bedrock, versión de Android, versión de Levixray y el registro de carga relevante. No publiques datos privados ni archivos de cuenta.
+Un push a `main` también inicia la compilación. La publicación versionada de esta entrega usa la etiqueta `v0.3.1`.
+
+## Desarrollo y diagnóstico
+
+- Código nativo: `xray.cpp` dentro del paquete fuente embebido en `.github/workflows/main.yml`.
+- Configuración de compilación: `xmake.lua`.
+- Empaquetado: `package_levipack.py`.
+- Imagen del botón: diamante personalizado de erickzgcs, integrado como SVG con imagen embebida.
+- Imagen del paquete: pico de diamante personalizado de erickzgcs.
+
+Para reportar un problema incluye la versión exacta de Bedrock, versión de Android, modelo/arquitectura del dispositivo y el registro de carga relevante. No incluyas datos privados.
+
+## Créditos
+
+El proyecto original de Levixray es de erickzgcs. Parte de las firmas y estructuras de referencia se atribuyen en el código a BedrockTools (MIT), de RadiantByte. Consulta el encabezado de `xray.cpp` para la atribución y los detalles técnicos.
