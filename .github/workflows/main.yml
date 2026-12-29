@@ -253,6 +253,11 @@ jobs:
           sed -i 's/XrayLevi/Levixray/g' xray.cpp xmake.lua package_levipack.py
           ls -la
 
+      - name: Inspeccionar interfaz del mod
+        working-directory: proj
+        run: |
+          echo '--- Xray UI SOURCE ---'
+          grep -n -E 'button|Button|icon|Icon|draw|Draw|image|Image|toggle|Toggle|render|Render' xray.cpp | head -160
       - name: Corregir estado inicial y versión
         working-directory: proj
         run: |
